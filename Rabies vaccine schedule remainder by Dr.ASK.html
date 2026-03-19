@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rabies Vaccine Scheduler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+<div class="bg-white shadow-xl rounded-2xl p-6 w-full max-w-lg">  
+  <h1 class="text-xl font-bold text-center mb-4">Rabies Vaccine Scheduler</h1>  
+  <!-- Patient Details -->  
+  <input type="text" id="name" placeholder="Patient Name" class="w-full p-2 border rounded mb-2">
+  <input type="text" id="id" placeholder="Patient ID" class="w-full p-2 border rounded mb-2">
+  <input type="tel" id="phone" placeholder="Patient Phone (for SMS)" class="w-full p-2 border rounded mb-3">  
+  <!-- Date -->
+  <label class="block font-medium mb-1">Day 0 Date</label> 
+  <input type="date" id="day0" class="w-full p-2 border rounded mb-3">
+
+  <!-- Regimen -->
+  <label class="block font-medium mb-1">Select Regimen</label> 
+  <select id="regimen" class="w-full p-2 border rounded mb-3"> 
+    <option value="ID">Intradermal (0,3,7,28)</option> 
+    <option value="IM">Intramuscular Essen (0,3,7,14,28)</option> 
+  </select>
+
+  <button onclick="calculate()" class="w-full bg-blue-500 text-white p-2 rounded hover:bg-blue-600">Generate Schedule</button>
+
+  <!-- Results -->  
+  <div id="output" class="mt-4 hidden">
+    <h2 class="font-semibold mb-2">Schedule:</h2>
+    <div id="dates"></div>
+    <!-- Actions -->
+    <div class="flex gap-2 mt-4">
+      <button onclick="printPrescription()" class="flex-1 bg-green-500 text-white p-2 rounded">Print Rx</button>
+      <button onclick="sendWhatsApp()" class="flex-1 bg-green-700 text-white p-2 rounded">WhatsApp</button>
+      <button onclick="sendSMS()" class="flex-1 bg-purple-600 text-white p-2 rounded">SMS</button>
+    </div>
+  </div>
+</div>
+<script>
+function formatDate(date){
+  return date.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+}
+
+function addDays(date, days){
+  let d = new Date(date);
+  d.setDate(d.getDate()+days);
+  return d;
+}
+
+function calculate(){
+  const d0 = document.getElementById('day0').value;
+  const regimen = document.getElementById('regimen').value;
+  if(!d0){ alert('Select date'); return; }
+
+  const base = new Date(d0);
+  let schedule = (regimen==='ID') ? [0,3,7,28] : [0,3,7,14,28];
+
+  let html = "";
+  let message = "Rabies Vaccine Schedule:
+";
+
+  schedule.forEach(day => {
+    let date = formatDate(addDays(base, day));
+    html += `<p>Day ${day}: ${date}</p>`;
+    message += `Day ${day}: ${date}
+`;
+  });
+
+  document.getElementById('dates').innerHTML = html;
+  document.getElementById('output').classList.remove('hidden');
+
+  window.scheduleText = message;
+}
+
+function sendWhatsApp(){
+  let url = "https://wa.me/?text=" + encodeURIComponent(window.scheduleText);
+  window.open(url, '_blank');
+}
+
+// SMS Reminder (opens SMS app with prefilled text)
+function sendSMS(){
+  const phone = document.getElementById('phone').value;
+  if(!phone){ alert('Enter phone number'); return; }
+
+  let sms = `sms:${phone}?body=` + encodeURIComponent(window.scheduleText);
+  window.open(sms);
+}
+
+// Clinical Prescription Print
+function printPrescription(){
+  const name = document.getElementById('name').value || '________';
+  const id = document.getElementById('id').value || '________';
+
+  let content = `
+  <h2 style="text-align:center;">Dr. A. Santosh Kumar</h2>
+  <p style="text-align:center;">MD Pediatrics</p>
+  <hr>
+  <p><b>Patient Name:</b> ${name}</p>
+  <p><b>Patient ID:</b> ${id}</p>
+  <p><b>Date:</b> ${new Date().toLocaleDateString()}</p>
+  <hr>
+  <pre>${window.scheduleText}</pre>  
+  <br>
+  <p><b>Advice:</b> Complete full vaccination schedule without delay.</p>
+  <br><br>
+  <p>Signature: __________________</p>
+  `;
+  let win = window.open('', '', 'width=800,height=600'); 
+  win.document.write(content); 
+  win.print(); 
+}
+</script>
+</body>
+</html>
